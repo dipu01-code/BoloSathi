@@ -1,0 +1,17 @@
+{
+  "name": "bolosathi",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Voice-first udhaar khata (credit ledger) for kirana shopkeepers. Speak in Hindi, English or Hinglish.",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.15.0"
+  }
+}

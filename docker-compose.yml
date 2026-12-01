@@ -1,0 +1,16 @@
+services:
+  bolosathi:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      # Optional. Leave unset: the app runs fully in demo mode (browser voice + rule-based understanding).
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      CLAUDE_MODEL: ${CLAUDE_MODEL:-claude-opus-5-5}
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    restart: unless-stopped

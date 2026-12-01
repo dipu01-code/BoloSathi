@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1f2a5a">
+  <meta name="description" content="BoloSathi: बोलिए, खाता लिख जाएगा. A voice udhaar khata for kirana shops.">
+  <title>BoloSathi · बोलो साथी</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <img src="icon.svg" alt="" width="36" height="36">
+      <div><strong>BoloSathi</strong><span>बोलो साथी</span></div>
+    </div>
+    <div class="lang" role="group" aria-label="Language">
+      <button type="button" data-lang="hi">हिंदी</button>
+      <button type="button" data-lang="en">English</button>
+    </div>
+  </header>
+
+  <div id="banner" class="banner" role="status">Loading…</div>
+
+  <main>
+    <section class="talk" aria-label="Voice">
+      <p id="prompt" class="prompt"></p>
+      <button id="mic" class="mic" type="button" aria-label="Tap and speak">
+        <svg viewBox="0 0 24 24" width="56" height="56" aria-hidden="true"><path fill="currentColor" d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-6a3.5 3.5 0 1 0-7 0v6A3.5 3.5 0 0 0 12 15Zm6-3.5a1 1 0 1 0-2 0 4 4 0 0 1-8 0 1 1 0 1 0-2 0 6 6 0 0 0 5 5.91V20H8.5a1 1 0 1 0 0 2h7a1 1 0 1 0 0-2H13v-2.59a6 6 0 0 0 5-5.91Z"/></svg>
+      </button>
+      <p id="transcript" class="transcript" aria-live="polite"></p>
+      <p id="understood" class="understood"></p>
+      <div id="reply" class="reply" aria-live="assertive"></div>
+
+      <div id="confirm" class="confirm" hidden>
+        <p id="confirmText" class="confirm-text"></p>
+        <div class="confirm-btns">
+          <button id="yes" type="button" class="yes"></button>
+          <button id="no" type="button" class="no"></button>
+        </div>
+        <p id="confirmHint" class="hint"></p>
+      </div>
+
+      <p id="tryLabel" class="try-label"></p>
+      <div id="examples" class="examples"></div>
+      <form id="typeForm" class="type-form">
+        <input id="typeInput" type="text" autocomplete="off" enterkeyhint="send">
+        <button type="submit" aria-label="Send">➜</button>
+      </form>
+    </section>
+
+    <section class="ledger" aria-label="Ledger">
+      <div class="ledger-head">
+        <h2 id="ledgerTitle"></h2>
+        <p id="total" class="total"></p>
+      </div>
+      <ul id="customers" class="customers"></ul>
+      <h3 id="recentTitle"></h3>
+      <ul id="recent" class="recent"></ul>
+      <button id="reset" type="button" class="reset"></button>
+    </section>
+  </main>
+
+  <noscript><p class="reply">BoloSathi needs JavaScript. Please open it in Chrome.</p></noscript>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
