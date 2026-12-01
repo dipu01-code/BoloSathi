@@ -11,7 +11,7 @@ const STR = {
     prompt: 'माइक दबाइए और बोलिए', listening: 'सुन रहा हूँ… बोलिए', confirmListening: 'हाँ या नहीं बोलिए…',
     yes: '✅ हाँ', no: '❌ नहीं', confirmHint: 'बोलकर या बटन दबाकर बताइए', tryLabel: 'ऐसे बोलकर देखिए (या टैप करें)',
     typePh: 'या यहाँ लिखिए…', ledger: 'उधार खाता', recent: 'हाल की एंट्री', reset: 'डेमो डेटा रीसेट करें',
-    total: 'कुल बाकी {v}', credit: 'उधार', payment: 'जमा', newTag: ' (नया ग्राहक)', clear: 'कोई बाकी नहीं', last: 'आखिरी:',
+    total: 'कुल बाकी {v}', advance: '₹0, और {v} एडवांस जमा', credit: 'उधार', payment: 'जमा', newTag: ' (नया ग्राहक)', clear: 'कोई बाकी नहीं', last: 'आखिरी:',
     askCredit: '{name}{tag} के खाते में {amt} उधार लिखूँ?', askPayment: '{name}{tag} से {amt} जमा लिखूँ?',
     savedCredit: 'लिख दिया। {name} का कुल बाकी अब {bal} है।', savedPayment: 'जमा हो गया। {name} का बाकी अब {bal} है।',
     cancelled: 'ठीक है, कुछ नहीं लिखा।', balance: '{name} का बाकी {bal} है।', balanceZero: '{name} का कोई बाकी नहीं है।',
@@ -33,7 +33,7 @@ const STR = {
     prompt: 'Tap the mic and speak', listening: 'Listening… speak now', confirmListening: 'Say yes or no…',
     yes: '✅ Yes', no: '❌ No', confirmHint: 'Answer by voice or tap a button', tryLabel: 'Try saying (or tap)',
     typePh: 'Or type here…', ledger: 'Udhaar Khata', recent: 'Recent entries', reset: 'Reset demo data',
-    total: 'Total due {v}', credit: 'credit', payment: 'paid', newTag: ' (new customer)', clear: 'No dues', last: 'Last:',
+    total: 'Total due {v}', advance: '₹0 ({v} paid in advance)', credit: 'credit', payment: 'paid', newTag: ' (new customer)', clear: 'No dues', last: 'Last:',
     askCredit: 'Add {amt} credit to {name}{tag}?', askPayment: 'Record {amt} payment from {name}{tag}?',
     savedCredit: 'Done. {name} now owes {bal}.', savedPayment: 'Payment saved. {name} now owes {bal}.',
     cancelled: 'Okay, nothing was saved.', balance: '{name} owes {bal}.', balanceZero: '{name} has no dues.',
@@ -63,6 +63,7 @@ let lastFlash = null;
 const t = (key, vars = {}) => STR[lang][key].replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
 const rupees = (n) => '₹' + Math.round(n).toLocaleString('en-IN');
 const displayName = (c) => (lang === 'hi' && c.hi ? c.hi : c.name);
+const dueText = (bal) => (bal < 0 ? t('advance', { v: rupees(-bal) }) : rupees(bal));
 
 // ---------- ledger ----------
 function loadDb() {
@@ -262,7 +263,7 @@ function confirmPending(ok) {
   }
   const c = addEntry(p);
   render();
-  reply(t(p.type === 'credit' ? 'savedCredit' : 'savedPayment', { name: displayName(c), bal: rupees(balanceOf(c.id)) }), 'ok');
+  reply(t(p.type === 'credit' ? 'savedCredit' : 'savedPayment', { name: displayName(c), bal: dueText(balanceOf(c.id)) }), 'ok');
 }
 
 // ---------- render ----------
