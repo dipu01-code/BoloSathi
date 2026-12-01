@@ -7,6 +7,8 @@ services:
       # Optional. Leave unset: the app runs fully in demo mode (browser voice + rule-based understanding).
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       CLAUDE_MODEL: ${CLAUDE_MODEL:-claude-opus-5-5}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-anthropic/claude-haiku-5.5}
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8765/health"]
       interval: 10s

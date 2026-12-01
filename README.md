@@ -38,11 +38,11 @@ No Docker? Run `npm install && npm start` (Node 20+), then open the same URL.
 
 ## What works without keys vs. with keys
 
-| | No key (default, demo mode) | With `ANTHROPIC_API_KEY` |
+| | No key (default, demo mode) | With an AI key (`OPENROUTER_API_KEY` or `ANTHROPIC_API_KEY`) |
 |---|---|---|
 | Speech-to-text | Browser Web Speech API (`hi-IN`, `en-IN`) | same |
 | Text-to-speech | Browser `speechSynthesis` (Hindi/English voices) | same |
-| Understanding | On-device rule parser: Hindi (Devanagari), English, Hinglish, number words ("dhai sau" = 250) | Rules first; Claude handles phrases the rules can't parse |
+| Understanding | On-device rule parser: Hindi (Devanagari), English, Hinglish, number words ("dhai sau" = 250) | Rules first; the AI (any OpenRouter model, default `anthropic/claude-haiku-5.5`, or Claude directly) handles phrases the rules can't parse |
 | Ledger, confirmation, balances, undo | ✅ | ✅ |
 
 A banner always shows the active mode, for example *"Demo mode: no API key set"*.
@@ -58,7 +58,7 @@ Every error shows a friendly message. You can always type a command or tap an ex
 | Ledger (customers, amounts, items) | **Only** this browser's `localStorage`. The server has no database and stores nothing. |
 | Your voice | **Private mode on (🔒 button):** on-device recognition only (Chrome `processLocally`), so audio never leaves the phone. If the browser can't do that, the mic stays off and you type. **Default:** private mode switches itself **on** wherever the browser already has on-device speech for the chosen language. Elsewhere it stays off so the mic still works, and then Chrome may send audio to Google to turn it into text. Tapping the toggle always overrides this. |
 | Spoken replies | On-device voices are always preferred. In private mode *only* on-device voices are used; if there are none, replies are shown as text. |
-| Claude AI (only if a key is set) | Never in private mode. Otherwise only sentences the rules couldn't understand are sent, with known customers' names replaced by codes (`C1`, `C2`…). The customer list is never sent. |
+| AI (only if a key is set) | Never in private mode. Otherwise only sentences the rules couldn't understand are sent, with known customers' names replaced by codes (`C1`, `C2`…). The customer list is never sent. |
 | Server logs | Never contain what you said. |
 
 **Also enforced:**
@@ -72,8 +72,9 @@ Every error shows a friendly message. You can always type a command or tap an ex
 
 Everything is optional. Copy it to `.env` only if you want the Claude path:
 
-- `ANTHROPIC_API_KEY`: enables Claude-powered understanding for free-form speech. Leave it unset for demo mode.
-- `CLAUDE_MODEL`: model to use when the key is set (default `claude-opus-5-5`).
+- `OPENROUTER_API_KEY` + `OPENROUTER_MODEL`: AI understanding through OpenRouter (default model `anthropic/claude-haiku-5.5`).
+- `ANTHROPIC_API_KEY` + `CLAUDE_MODEL`: AI understanding through Anthropic directly (default `claude-opus-5-5`). This is used instead of OpenRouter if both are set.
+- Leave all keys unset for demo mode. AI output is validated on the server, and only name-masked text is ever sent.
 
 `docker-compose.yml` uses `environment:` with empty defaults, so it starts fine when `.env` is missing.
 

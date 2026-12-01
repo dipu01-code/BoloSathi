@@ -1,5 +1,5 @@
-// BoloSathi server: serves the voice app, /health, and an optional Claude-powered
-// understanding endpoint. Starts and works fully without any API key.
+// BoloSathi server: serves the voice app, /health, and an optional AI understanding endpoint
+// (Anthropic directly, or any model via OpenRouter). Starts and works fully without any API key.
 import http from 'node:http';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -8,6 +8,8 @@ import { fileURLToPath } from 'node:url';
 const PORT = Number(process.env.PORT) || 8765;
 const API_KEY = (process.env.ANTHROPIC_API_KEY || '').trim();
 const MODEL = process.env.CLAUDE_MODEL || 'claude-opus-5-5';
+const OPENROUTER_KEY = (process.env.OPENROUTER_API_KEY || '').trim();
+const OPENROUTER_MODEL = process.env.OPENROUTER_MODEL || 'anthropic/claude-haiku-5.5';
 const PUBLIC_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public');
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
@@ -19,6 +21,8 @@ if (API_KEY) {
   const { default: Anthropic } = await import('@anthropic-ai/sdk');
   claude = new Anthropic({ apiKey: API_KEY });
 }
+// Which AI (if any) handles sentences the on-device rules can't parse. Anthropic wins if both keys are set.
+const AI = claude ? { provider: 'Claude', model: MODEL } : OPENROUTER_KEY ? { provider: 'OpenRouter', model: OPENROUTER_MODEL } : null;
 
 const SCHEMA = {
   type: 'object',
@@ -39,7 +43,42 @@ query_balance = ask one customer's due; list_dues = ask about all customers; und
 customer: customers already in the ledger appear as codes like C1, C2: return the code itself; otherwise the name as spoken; null if none.
 amount: rupees as a number (convert number words like "dhai sau" = 250); null if none. item: goods mentioned, in short Hinglish, else null.`;
 
+const INTENTS = SCHEMA.properties.intent.enum;
+// AI output is untrusted: keep only well-formed fields before it reaches the app.
+function cleanResult(r) {
+  const str = (v) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, 60) : null);
+  const amount = Number(r?.amount);
+  return {
+    intent: INTENTS.includes(r?.intent) ? r.intent : 'unknown',
+    customer: str(r?.customer),
+    amount: Number.isFinite(amount) && amount > 0 ? amount : null,
+    item: str(r?.item),
+  };
+}
+
+async function understandOpenRouter(text) {
+  const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+    method: 'POST',
+    signal: AbortSignal.timeout(15_000),
+    headers: { Authorization: `Bearer ${OPENROUTER_KEY}`, 'Content-Type': 'application/json', 'X-Title': 'BoloSathi' },
+    body: JSON.stringify({
+      model: OPENROUTER_MODEL,
+      max_tokens: 300,
+      messages: [
+        { role: 'system', content: `${SYSTEM}\nReply with only a JSON object with keys intent, customer, amount, item.` },
+        { role: 'user', content: JSON.stringify({ utterance: text }) },
+      ],
+      response_format: { type: 'json_schema', json_schema: { name: 'ledger_action', strict: true, schema: SCHEMA } },
+    }),
+  });
+  if (!res.ok) throw new Error(`openrouter_${res.status}`);
+  const data = await res.json();
+  const content = String(data.choices?.[0]?.message?.content ?? '');
+  return JSON.parse(content.replace(/^```(?:json)?\s*|\s*```$/g, ''));
+}
+
 async function understand(text) {
+  if (!claude) return understandOpenRouter(text);
   const res = await claude.beta.messages.create({
     model: MODEL,
     max_tokens: 1024,
@@ -97,16 +136,16 @@ async function serveStatic(req, res) {
 
 const server = http.createServer(async (req, res) => {
   try {
-    if (req.url === '/health') return send(res, 200, { status: 'ok', llm: Boolean(claude) });
-    if (req.url === '/api/config') return send(res, 200, { llm: Boolean(claude), model: claude ? MODEL : null });
+    if (req.url === '/health') return send(res, 200, { status: 'ok', llm: Boolean(AI) });
+    if (req.url === '/api/config') return send(res, 200, { llm: Boolean(AI), provider: AI?.provider ?? null, model: AI?.model ?? null });
     if (req.url === '/api/understand' && req.method === 'POST') {
-      if (!claude) return send(res, 503, { error: 'key_not_set', message: 'ANTHROPIC_API_KEY is not set; using on-device rules.' });
+      if (!AI) return send(res, 503, { error: 'key_not_set', message: 'No AI key set (ANTHROPIC_API_KEY or OPENROUTER_API_KEY); using on-device rules.' });
       const { text } = await readJson(req);
       if (typeof text !== 'string' || !text.trim() || text.length > 500) return send(res, 400, { error: 'bad_text' });
       try {
-        return send(res, 200, await understand(text));
+        return send(res, 200, cleanResult(await understand(text)));
       } catch (err) {
-        console.error('LLM error:', err.status ?? err.name); // never log what the user said
+        console.error('AI error:', err.status ?? err.message); // never log what the user said
         return send(res, 502, { error: 'llm_failed' });
       }
     }
@@ -118,5 +157,5 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, () => {
-  console.log(`BoloSathi running on http://localhost:${PORT} (${claude ? `Claude: ${MODEL}` : 'demo mode: no API key, rule-based understanding'})`);
+  console.log(`BoloSathi running on http://localhost:${PORT} (${AI ? `AI: ${AI.provider} ${AI.model}` : 'demo mode: no API key, rule-based understanding'})`);
 });

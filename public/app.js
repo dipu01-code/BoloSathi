@@ -25,8 +25,8 @@ const STR = {
     unsupported: 'इस ब्राउज़र में आवाज़ पहचान नहीं है। Android/Desktop पर Chrome खोलिए, या नीचे लिखिए / उदाहरण टैप कीजिए।',
     insecure: 'माइक के लिए HTTPS या localhost चाहिए। तब तक नीचे लिखकर चलाइए।',
     bannerDemo: 'डेमो मोड: API key सेट नहीं है। आवाज़ ब्राउज़र से, समझ ऑन-डिवाइस नियमों से। सब कुछ चलता है।',
-    bannerAi: 'AI मोड: Claude ({model}) से समझ, नियम बैकअप में।', bannerOffline: 'सर्वर से संपर्क नहीं: ऑन-डिवाइस मोड में चल रहा है।',
-    via: { rules: 'समझ: नियम', ai: 'समझ: Claude AI' },
+    bannerAi: 'AI मोड: {provider} ({model}) से समझ, नियम बैकअप में।', bannerOffline: 'सर्वर से संपर्क नहीं: ऑन-डिवाइस मोड में चल रहा है।',
+    via: { rules: 'समझ: नियम', ai: 'समझ: AI' },
     privOn: '🔒 निजी: चालू', privOff: '🔓 निजी: बंद',
     bannerPrivate: '🔒 निजी मोड: आवाज़, समझ और खाता सिर्फ़ इसी फ़ोन पर। कुछ भी बाहर नहीं जाता।',
     privNoVoice: 'निजी मोड में आवाज़ सिर्फ़ फ़ोन पर पहचानी जाती है, और यह ब्राउज़र इस भाषा के लिए ऐसा नहीं कर सकता। नीचे लिखिए, या निजी मोड बंद कीजिए।',
@@ -56,8 +56,8 @@ const STR = {
     unsupported: 'This browser has no speech recognition. Please open in Chrome (Android or desktop), or type / tap an example below.',
     insecure: 'The mic needs HTTPS or localhost. You can type below meanwhile.',
     bannerDemo: 'Demo mode: no API key set. Voice via the browser, understanding via on-device rules. Everything works.',
-    bannerAi: 'AI mode: understanding by Claude ({model}), rules as backup.', bannerOffline: 'Server unreachable: running in on-device mode.',
-    via: { rules: 'understood by rules', ai: 'understood by Claude AI' },
+    bannerAi: 'AI mode: understanding by {provider} ({model}), rules as backup.', bannerOffline: 'Server unreachable: running in on-device mode.',
+    via: { rules: 'understood by rules', ai: 'understood by AI' },
     privOn: '🔒 Private: on', privOff: '🔓 Private: off',
     bannerPrivate: '🔒 Private mode: voice, understanding and your khata stay on this phone. Nothing leaves it.',
     privNoVoice: 'Private mode only uses on-device speech recognition, and this browser cannot do that for this language. Type below, or turn private mode off.',
@@ -75,7 +75,7 @@ const pref = (key) => { try { return localStorage.getItem(key); } catch { return
 let lang = pref('bolosathi.lang') || 'hi';
 // Starts off; autoPrivate() turns it on when on-device speech is ready and the user hasn't chosen.
 let privateMode = pref('bolosathi.private') === '1';
-let llm = { enabled: false, model: null, offline: false };
+let llm = { enabled: false, provider: null, model: null, offline: false };
 let db = loadDb();
 let pending = null; // { kind: 'entry', type, customer, amount, item } | { kind: 'undo', entry }
 let rec = null;
@@ -381,7 +381,7 @@ function render() {
 function renderBanner() {
   const el = $('banner');
   el.className = 'banner' + (privateMode ? ' private' : llm.enabled ? ' ai' : llm.offline ? ' offline' : '');
-  el.textContent = privateMode ? t('bannerPrivate') : llm.enabled ? t('bannerAi', { model: llm.model }) : llm.offline ? t('bannerOffline') : t('bannerDemo');
+  el.textContent = privateMode ? t('bannerPrivate') : llm.enabled ? t('bannerAi', { provider: llm.provider, model: llm.model }) : llm.offline ? t('bannerOffline') : t('bannerDemo');
 }
 
 // ---------- wire up ----------
@@ -424,5 +424,5 @@ autoPrivate();
 if (!Recognition) reply(t('unsupported'), 'error');
 fetch('/api/config')
   .then((r) => r.json())
-  .then((cfg) => { llm = { enabled: Boolean(cfg.llm), model: cfg.model, offline: false }; renderBanner(); })
-  .catch(() => { llm = { enabled: false, model: null, offline: true }; renderBanner(); });
+  .then((cfg) => { llm = { enabled: Boolean(cfg.llm), provider: cfg.provider, model: cfg.model, offline: false }; renderBanner(); })
+  .catch(() => { llm = { enabled: false, provider: null, model: null, offline: true }; renderBanner(); });
