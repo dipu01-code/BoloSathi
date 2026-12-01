@@ -139,7 +139,7 @@ function listen(mode = 'command') {
   let failed = false;
   $('mic').classList.add('listening');
   $('prompt').textContent = mode === 'confirm' ? t('confirmListening') : t('listening');
-  setTranscript('', true);
+  if (mode === 'command') setTranscript('', true);
 
   rec.onresult = (ev) => {
     let interim = '';
@@ -219,7 +219,7 @@ async function handle(text) {
     if (!entry) return reply(t('nothingUndo'), 'error');
     return ask({ kind: 'undo', entry });
   }
-  if (r.customer && !r.amount) return reply(t('needAmount', { name: displayName(r.customer) }), 'error');
+  if (r.customer && !r.customer.isNew) return reply(t('needAmount', { name: displayName(r.customer) }), 'error');
   return reply(t('notUnderstood'), 'error');
 }
 

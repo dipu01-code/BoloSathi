@@ -17,5 +17,6 @@ export function seedEntries(now = Date.now()) {
     ['c4', 'credit', 760, 'Doodh', 2],
     ['c5', 'credit', 300, 'Sabun', 1],
     ['c6', 'credit', 500, 'Sabzi', 8], ['c6', 'payment', 500, null, 3],
-  ].map(([customerId, type, amount, item, daysAgo], i) => ({ id: `s${i}`, customerId, type, amount, item, ts: now - daysAgo * day }));
+  ].map(([customerId, type, amount, item, daysAgo], i) => ({ id: `s${i}`, customerId, type, amount, item, ts: now - daysAgo * day }))
+    .sort((a, b) => a.ts - b.ts); // entries are kept in time order; the last one is the newest
 }
