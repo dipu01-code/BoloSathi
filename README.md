@@ -102,3 +102,8 @@ npm test   # parser: Hindi/English/Hinglish intents, number words, yes/no
 ## License
 
 MIT
+
+## Submission files
+
+- [`DEMO_SCRIPT.md`](DEMO_SCRIPT.md): shot-by-shot script for the under-3-minute video
+- [`PITCH_DECK.md`](PITCH_DECK.md) → [`docs/BoloSathi-Pitch-Deck.pdf`](docs/BoloSathi-Pitch-Deck.pdf) (rebuild with `node docs/build-deck.mjs`, then print `docs/deck.html` to PDF in Chrome)

@@ -1,0 +1,94 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>BoloSathi Pitch Deck</title><style>@page { size: 13.333in 7.5in; margin: 0; }
+body { margin: 0; font-family: system-ui, -apple-system, "Noto Sans", "Noto Sans Devanagari", sans-serif; color: #1b1f33; }
+.slide { width: 13.333in; height: 7.5in; box-sizing: border-box; padding: .55in .7in; page-break-after: always; position: relative; background: #fbf6ee; overflow: hidden; }
+.slide::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: .18in; background: linear-gradient(#ff8a1f, #1f2a5a); }
+.title { background: #1f2a5a; color: #fff; display: flex; flex-direction: column; justify-content: center; }
+.title h1 { font-size: 54pt; margin: 0 0 6pt; color: #fff; } .title h3 { color: #ffb347; font-size: 22pt; margin: 0 0 24pt; font-weight: 600; }
+.title li { font-size: 17pt; } .title code { background: rgba(255,255,255,.15); color: #fff; }
+h2 { font-size: 30pt; margin: 0 0 16pt; color: #1f2a5a; } h1 { font-size: 34pt; color: #1f2a5a; margin: 0 0 12pt; }
+ul { margin: 0; padding-left: 22pt; } li { font-size: 15.5pt; line-height: 1.38; margin: 0 0 7pt; }
+b { color: #c25a00; } .title b { color: #ffb347; }
+code { font-family: ui-monospace, Menlo, monospace; font-size: .9em; background: #efe6d6; padding: 1pt 4pt; border-radius: 4pt; }
+table { border-collapse: collapse; width: 100%; font-size: 11pt; margin-bottom: 10pt; } th { background: #1f2a5a; color: #fff; text-align: left; }
+th, td { padding: 5pt 7pt; border-bottom: 1px solid #e3d8c4; vertical-align: top; }
+footer { position: absolute; bottom: .25in; right: .7in; font-size: 10pt; color: #8a8fa8; } .title footer { color: #aab; }</style></head><body><section class="slide title"><h1>BoloSathi · बोलो साथी</h1>
+<h3>Bolo, khata likh jaayega. A voice-first udhaar khata for India's kirana shops</h3>
+<ul>
+<li><b>Theme:</b> Livelihoods &amp; small business · Scaler × Wispr Flow <i>Build for Bharat</i>, Round 2</li>
+<li><b>What it is:</b> a shopkeeper <i>speaks</i> a credit or payment in Hindi, English or Hinglish, confirms with "haan", and it is recorded. The app speaks the new balance back.</li>
+<li><b>Runs today:</b> <code>docker compose up --build</code> → http://localhost:8765. No API key needed.</li>
+<li><b>Code:</b> github.com/dipu01-code/BoloSathi</li>
+</ul><footer>BoloSathi · बोलो साथी</footer></section>
+<section class="slide"><h2>1. The problem</h2>
+<ul>
+<li>India's kirana shops run on <b>udhaar</b> (store credit): customers buy now and pay weekly or monthly.</li>
+<li>That credit lives in a <b>paper notebook</b> or a <b>form-based app</b> (pick customer → type amount → choose type → save).</li>
+<li>At a busy counter this is slow. Entries get skipped, pages get lost, amounts get <b>disputed</b>, and money is never collected.</li>
+<li>Many shopkeepers are far more comfortable <b>speaking Hindi than typing it</b>. Typing Devanagari on a cheap phone is hard, and English menus exclude them.</li>
+<li><b>Result:</b> a daily, high-frequency task that is done badly because the input method (typing and forms) doesn't fit the user.</li>
+</ul><footer>BoloSathi · बोलो साथी</footer></section>
+<section class="slide"><h2>2. The solution: one voice flow, end to end</h2>
+<ul>
+<li><b>Speak:</b> "रमेश को 200 रुपये उधार दिए" or "Sunita ne 500 jama kiye" or "Gurpreet ko dhai sau ka aata likh do"</li>
+<li><b>Understand:</b> BoloSathi extracts <i>customer</i>, <i>amount</i> (including number words like <i>dedh sau</i> = 150), <i>credit vs payment</i>, and <i>item</i>.</li>
+<li><b>Confirm by voice:</b> it asks out loud, "रमेश के खाते में ₹200 उधार लिखूँ?", and listens for <b>"haan / nahi"</b>. Nothing is written without a yes.</li>
+<li><b>Act and answer:</b> it saves the entry, updates the khata and speaks: "लिख दिया। रमेश का कुल बाकी अब ₹1,450 है।"</li>
+<li><b>Also by voice:</b> "Iqbal ka kitna baaki hai?", "Sabka hisaab batao", new customers, and "galti ho gayi, aakhri hatao" (undo).</li>
+<li><b>Built for low-end Android Chrome:</b> one big mic button, large text, a live transcript, tap fallbacks, and clear messages when the mic, network or browser fails.</li>
+</ul><footer>BoloSathi · बोलो साथी</footer></section>
+<section class="slide"><h2>3. Who it's for, and how many</h2>
+<ul>
+<li><b>Primary user:</b> the owner or helper of a kirana or small general store in tier-2/3 towns and villages who extends credit to regular customers.</li>
+<li><b>Kirana stores in India: ~12.8 million</b> (12.79M in 2021; INFORMS/ORMS research series). Other estimates run 12–15M+ (Invest India ~13M; Redseer &gt;15M).</li>
+<li><b>Language fit:</b> Hindi is the mother tongue of <b>43.6%</b> of Indians (528M, Census 2011). Hindi + Hinglish alone cover nearly half the market.</li>
+<li><b>Our first addressable segment (our estimate):</b> ~12.8M × ~43% ≈ <b>5.5 million Hindi-belt kirana shops</b>. Adding Marathi, Bengali and Tamil expands this to most of the 12.8M.</li>
+<li><b>They're online, in their language:</b> India has <b>886M</b> active internet users. <b>870M (98%)</b> use Indic languages online, and <b>55%</b> of users are rural (IAMAI–Kantar <i>Internet in India 2024</i>).</li>
+<li><b>Beyond kirana:</b> the same flow fits chai stalls, medical stores, dairies and sabzi vendors: any business with a <i>khata</i>.</li>
+</ul><footer>BoloSathi · बोलो साथी</footer></section>
+<section class="slide"><h2>4. How it works</h2>
+<ul>
+<li><b>Voice in:</b> the browser's Web Speech API (<code>hi-IN</code>, <code>en-IN</code>) gives a live transcript. It's free and needs no install.</li>
+<li><b>Understanding (no key):</b> our own rule engine for Devanagari and Latin script. It handles Hindi, English and Hinglish keywords, Hindi/English <b>number words</b> (<i>dhai sau</i>, <i>do hazaar paanch sau</i>), <i>ne/ko</i> grammar for payment vs credit, honorifics (<i>ji</i>, <i>bhai</i>), and fuzzy customer matching. It has 13 automated tests.</li>
+<li><b>Understanding (optional):</b> if a key is set, sentences the rules can't parse go to <b>Claude</b> with a strict JSON schema. The rules stay the first line.</li>
+<li><b>Voice out:</b> browser <code>speechSynthesis</code> in Hindi or English.</li>
+<li><b>Data:</b> an append-only ledger of entries on the device, seeded with a realistic shop. Balances are always computed from the entries, so they stay auditable.</li>
+<li><b>Ship:</b> one <code>docker compose up --build</code>, a <code>/health</code> endpoint, and works with no <code>.env</code>.</li>
+</ul><footer>BoloSathi · बोलो साथी</footer></section>
+<section class="slide"><h2>5. What it depends on, and what if it gets costly or stops working</h2>
+<table>
+<tr><th>Dependency</th><th>Used for</th><th>Cost today</th><th>If it gets costly or goes down</th></tr>
+<tr><td>Browser Web Speech API (Chrome / Google speech)</td><td>Speech-to-text</td><td><b>₹0</b> to us</td><td>Typing and tap-examples always work. Swap in <b>Bhashini</b> (Govt. of India Indic ASR), <b>AI4Bharat IndicConformer</b> (open-source, self-hostable) or Sarvam AI STT</td></tr>
+<tr><td>Browser speechSynthesis</td><td>Spoken replies</td><td><b>₹0</b></td><td>Text replies are always on screen. Bhashini or AI4Bharat Indic TTS as an alternative</td></tr>
+<tr><td>BoloSathi rule engine (our code)</td><td>Understanding</td><td><b>₹0</b>, runs on the phone, works offline</td><td>We own it, so there is no vendor risk</td></tr>
+<tr><td>Claude API (optional)</td><td>Hard or free-form sentences only</td><td>~₹0.4 per AI-parsed sentence on Claude Opus 5.5 (our estimate: ~450 input + ~160 output tokens). At 5 hard sentences a day, about ₹60–70 per shop per month</td><td>Rules-first keeps AI calls rare. Use Claude Haiku 5.5 (~40× cheaper: ~₹2 per shop per month) or a self-hosted open model. With no key, the app falls back to rules automatically</td></tr>
+<tr><td>Hosting</td><td>Static app + tiny API</td><td>A few hundred rupees a month covers thousands of shops</td><td>Static files can go on any CDN. The ledger stays on the device</td></tr>
+</table>
+<ul>
+<li><b>Our cost per shop in default mode: about ₹0.</b> Every paid component is optional and has a free fallback.</li>
+<li>The app <b>always shows which mode is active</b> ("Demo mode: no API key set"), so a failure is never silent.</li>
+</ul><footer>BoloSathi · बोलो साथी</footer></section>
+<section class="slide"><h2>6. Launch plan: first users, then growth</h2>
+<ul>
+<li><b>Weeks 0–4, our neighbourhood:</b> onboard <b>50 kirana shops</b> door-to-door with a 30-second live demo. The app is a link (no install). We sit with each shopkeeper for their first 10 entries.</li>
+<li><b>Measure:</b> entries per shop per day, % of entries by voice, recognition misses (to grow the keyword tables), and 30-day retention.</li>
+<li><b>Weeks 4–12, distribution through people who already visit kiranas:</b> FMCG distributor salesmen, wholesale mandis and local traders' associations. We pay a small referral per <i>active</i> shop.</li>
+<li><b>Built-in growth loop:</b> WhatsApp payment reminders ("Ramesh ji, aapka ₹1,450 baaki hai, BoloSathi se"). Every reminder shows the product to another person, and many customers run shops too.</li>
+<li><b>Content:</b> short Hindi videos (Reels, YouTube Shorts) showing "bolke khata likho" in a real shop.</li>
+<li><b>Business model (later):</b> the core stays free. Paid backup/multi-device sync and bulk reminders. With consent, the khata history can help the shop get fair credit from lending partners.</li>
+</ul><footer>BoloSathi · बोलो साथी</footer></section>
+<section class="slide"><h2>7. Status and next steps</h2>
+<ul>
+<li><b>Working today:</b> the full voice flow in Hindi, English and Hinglish: credit, payment, balance query, dues list, new customers, undo, voice and tap confirmation, every error state, and demo mode without keys.</li>
+<li><b>Next 30 days:</b> Marathi, Bengali and Tamil keyword tables and voices; installable PWA with offline cache; cloud backup; WhatsApp reminders.</li>
+<li><b>Next 90 days:</b> on-device or self-hosted Indic ASR (AI4Bharat or Bhashini) for noisy shops and patchy internet; pilot with 50 → 500 shops.</li>
+<li><b>Ask:</b> pilot shops, distributor partners, and mentors in Indic speech.</li>
+</ul><footer>BoloSathi · बोलो साथी</footer></section>
+<section class="slide"><h2>Sources</h2>
+<ul>
+<li>Kirana store count (12.64M in 2020, 12.79M in 2021): INFORMS <i>ORMS Today</i>, pubsonline.informs.org/do/10.1287/orms.2023.01.01/full/</li>
+<li>~13M kirana and neighbourhood stores: Invest India, investindia.gov.in/team-india-blogs/modernization-kirana-stores-india</li>
+<li>&gt;15M kirana stores (Redseer): siliconindia.com (15 Million Kirana Stores in India Embrace eB2B Transformation)</li>
+<li>Hindi 528M speakers, 43.63% (Census 2011): en.wikipedia.org/wiki/List_of_languages_by_number_of_native_speakers_in_India</li>
+<li>886M internet users, 870M (98%) Indic-language users, 55% rural: IAMAI–Kantar <i>Internet in India 2024</i>, iamai.in/sites/default/files/research/Kantar_%20IAMAI%20report_2024_.pdf</li>
+<li>Claude pricing (Opus 5.5 $4/$20, Haiku 5.5 $0.10/$0.50 per million tokens): Anthropic API pricing. The per-shop costs above are our estimates from those rates.</li>
+</ul><footer>BoloSathi · बोलो साथी</footer></section></body></html>
