@@ -67,3 +67,8 @@ test('maskNames hides known customer names before text leaves the device', () =>
   assert.equal(map.C2.name, 'Sunita Devi');
   assert.equal(maskNames('Rameshwar ko 50', C).text, 'Rameshwar ko 50'); // whole words only
 });
+
+test('confident flag: keyword-backed vs guessed credit/payment', () => {
+  assert.equal(parse('Ramesh ko 200 rupaye udhaar diye', C).confident, true);
+  assert.equal(parse('Iqbal bhai ka pura hisaab aa gaya, do hazaar', C).confident, false);
+});

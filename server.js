@@ -63,7 +63,8 @@ async function understandOpenRouter(text) {
     headers: { Authorization: `Bearer ${OPENROUTER_KEY}`, 'Content-Type': 'application/json', 'X-Title': 'BoloSathi' },
     body: JSON.stringify({
       model: OPENROUTER_MODEL,
-      max_tokens: 300,
+      max_tokens: 2000, // room for models that think before answering
+      reasoning: { effort: 'low', exclude: true },
       messages: [
         { role: 'system', content: `${SYSTEM}\nReply with only a JSON object with keys intent, customer, amount, item.` },
         { role: 'user', content: JSON.stringify({ utterance: text }) },

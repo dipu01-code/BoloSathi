@@ -227,7 +227,8 @@ function setTranscript(text, interim = false) {
 // ---------- understanding ----------
 async function understand(text) {
   const local = parse(text, db.customers);
-  if (local.intent !== 'unknown' || !llm.enabled || privateMode) return { ...local, via: 'rules' };
+  // AI only for sentences the rules didn't understand or could only guess; never in private mode.
+  if ((local.intent !== 'unknown' && local.confident !== false) || !llm.enabled || privateMode) return { ...local, via: 'rules' };
   try {
     const masked = maskNames(text, db.customers); // the ledger and real names stay on the phone
     const res = await fetch('/api/understand', {
@@ -236,6 +237,7 @@ async function understand(text) {
     });
     if (!res.ok) return { ...local, via: 'rules' };
     const ai = await res.json();
+    if (ai.intent === 'unknown' && local.intent !== 'unknown') return { ...local, via: 'rules' };
     const known = masked.map[String(ai.customer).toUpperCase()] || resolveCustomer(ai.customer, db.customers);
     const customer = known ? { ...known, isNew: false } : ai.customer ? { name: ai.customer, isNew: true } : null;
     return { intent: ai.intent, customer, amount: ai.amount ? Math.round(ai.amount) : null, item: ai.item, via: 'ai' };
@@ -247,6 +249,7 @@ async function understand(text) {
 async function handle(text) {
   setTranscript(text);
   if (pending) return handleConfirm(text);
+  $('understood').textContent = lang === 'hi' ? 'समझ रहा हूँ…' : 'Thinking…'; // AI can take a few seconds
   const r = await understand(text);
   $('understood').textContent = `${STR[lang].via[r.via]} · ${r.intent}${r.customer ? ' · ' + r.customer.name : ''}${r.amount ? ' · ' + rupees(r.amount) : ''}${r.item ? ' · ' + r.item : ''}`;
 

@@ -146,6 +146,7 @@ function findItem(tokens) {
  * parse("Ramesh ko 200 rupaye udhaar diye", customers)
  *  -> { intent: 'add_credit', customer: {...}, amount: 200, item: null }
  * intents: add_credit | add_payment | query_balance | list_dues | undo | unknown
+ * confident: false when credit vs payment was only guessed (no keyword); an AI, if enabled, should decide.
  */
 export function parse(text, customers = []) {
   const raw = normalize(text);
@@ -165,14 +166,15 @@ export function parse(text, customers = []) {
   if (amount === null || !customer) return { ...result, customer };
 
   let intent = 'add_credit';
+  let confident = true;
   if (has(words, KW.payment)) intent = 'add_payment';
   else if (has(words, KW.credit)) intent = 'add_credit';
   else if (has(words, KW.gave)) {
     // "Ramesh ne 500 diye" / "Ramesh gave 500" = customer paid; "Ramesh ko 500 diye" = shop gave on credit
     const firstIsName = words[0] && aliasesOf(customer).includes(words[0]);
     intent = has(words, [...FROM]) || (firstIsName && !has(words, [...TO])) ? 'add_payment' : 'add_credit';
-  }
-  return { ...result, intent, customer };
+  } else confident = false;
+  return { ...result, intent, customer, confident };
 }
 
 const YES = ['haan', 'han', 'ha', 'haa', 'haanji', 'ji', 'yes', 'yeah', 'yep', 'ok', 'okay', 'theek', 'thik', 'sahi', 'confirm', 'correct', 'right', 'sure', 'bilkul',
