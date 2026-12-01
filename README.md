@@ -51,6 +51,23 @@ The whole core flow works with **no key and no `.env` file**.
 **Errors handled:** mic permission denied, no speech heard, no microphone, unsupported browser (suggests Chrome), speech-network failure, server unreachable, missing key.
 Every error shows a friendly message. You can always type a command or tap an example instead.
 
+## Privacy: your khata never leaves your phone
+
+| Data | Where it goes |
+|---|---|
+| Ledger (customers, amounts, items) | **Only** this browser's `localStorage`. The server has no database and stores nothing. |
+| Your voice | **Private mode on (🔒 button):** on-device recognition only (Chrome `processLocally`), so audio never leaves the phone. If the browser can't do that, the mic stays off and you type. **Private mode off (default, so voice works on every Chrome):** Chrome may send audio to Google to turn it into text. |
+| Spoken replies | On-device voices are always preferred. In private mode *only* on-device voices are used; if there are none, replies are shown as text. |
+| Claude AI (only if a key is set) | Never in private mode. Otherwise only sentences the rules couldn't understand are sent, with known customers' names replaced by codes (`C1`, `C2`…). The customer list is never sent. |
+| Server logs | Never contain what you said. |
+
+**Also enforced:**
+- **Content-Security-Policy** `default-src 'self'; connect-src 'self'`, so the page cannot load or send data to any other site: no trackers, CDNs or injected scripts.
+- `Referrer-Policy: no-referrer` and `frame-ancestors 'none'`. The `Permissions-Policy` allows only the microphone.
+- No analytics, no cookies, no external fonts.
+- The container runs read-only, as a non-root user, with `no-new-privileges`.
+- **"Erase all my data"** (in the 🔒 Your data panel) deletes everything on the device.
+
 ## `.env.example`
 
 Everything is optional. Copy it to `.env` only if you want the Claude path:

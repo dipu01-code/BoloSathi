@@ -46,6 +46,15 @@
 
 ---
 
+## Privacy by design: the khata never leaves the phone
+- **No server-side data:** customers, amounts and balances live only in the phone's browser. Our server has no database.
+- **Private mode (one tap):** speech recognition runs **on the device only** (Chrome on-device Web Speech). Replies use on-device voices, and no AI calls are made. Nothing leaves the phone.
+- **AI mode leaks nothing it doesn't need:** only sentences the rules missed are sent, with customer names replaced by codes (C1, C2). The customer list is never sent, and nothing the user says is logged.
+- **Locked-down page:** a strict Content-Security-Policy means the app *cannot* talk to any third party: no trackers, ads, CDNs or cookies.
+- **User control:** "Erase all my data" in one tap. The privacy panel explains in Hindi and English exactly what goes where.
+
+---
+
 ## 5. What it depends on, and what if it gets costly or stops working
 | Dependency | Used for | Cost today | If it gets costly or goes down |
 |---|---|---|---|

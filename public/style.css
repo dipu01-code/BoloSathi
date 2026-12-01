@@ -73,3 +73,12 @@ main { max-width: 560px; margin: 0 auto; padding: 16px; display: grid; gap: 16px
 .recent li { display: flex; justify-content: space-between; font-size: .85rem; padding: 6px 0; border-bottom: 1px dashed var(--line); }
 .recent .credit { color: var(--red); } .recent .payment { color: var(--green); }
 .reset { margin-top: 16px; border: 0; background: transparent; color: var(--muted); text-decoration: underline; font-size: .8rem; }
+
+.top-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.private { border: 1px solid rgba(255,255,255,.35); background: transparent; color: #fff; border-radius: 999px; padding: 8px 12px; font-size: .8rem; min-height: 40px; }
+.private[aria-pressed="true"] { background: #148a4b; border-color: #148a4b; font-weight: 700; }
+.banner.private { background: #e6f5ec; color: #0d5c32; border-color: #bfe5cf; }
+.privacy { margin-top: 18px; padding: 12px 14px; border-radius: 14px; background: #f3f4fb; font-size: .85rem; }
+.privacy summary { font-weight: 700; cursor: pointer; min-height: 32px; }
+.privacy ul { margin: 8px 0 12px; padding-left: 18px; line-height: 1.45; }
+.erase { border: 0; border-radius: 10px; background: #c0392b; color: #fff; padding: 10px 14px; font-size: .85rem; min-height: 44px; }

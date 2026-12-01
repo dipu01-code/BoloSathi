@@ -185,3 +185,18 @@ export function parseYesNo(text) {
   if (t.some((w) => YES.includes(w)) || /likh|kar do|कर दो|लिख/.test(String(text).toLowerCase())) return 'yes';
   return null;
 }
+
+// Privacy: before any text leaves the device, replace known customers' names with codes (C1, C2…).
+// Returns the masked text and a code -> customer map to translate the answer back.
+export function maskNames(text, customers) {
+  let out = String(text);
+  const map = {};
+  customers.forEach((c, i) => {
+    for (const alias of aliasesOf(c).sort((a, b) => b.length - a.length)) {
+      const safe = alias.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const masked = out.replace(new RegExp(`(^|[^\\p{L}\\p{M}])${safe}(?=$|[^\\p{L}\\p{M}])`, 'giu'), `$1C${i + 1}`);
+      if (masked !== out) { out = masked; map[`C${i + 1}`] = c; }
+    }
+  });
+  return { text: out, map };
+}

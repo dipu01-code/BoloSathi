@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parse, parseYesNo, foldNumbers, normalize } from '../public/parser.js';
+import { parse, parseYesNo, foldNumbers, normalize, maskNames } from '../public/parser.js';
 import { SEED_CUSTOMERS } from '../public/seed.js';
 
 const C = SEED_CUSTOMERS;
@@ -58,4 +58,12 @@ test('yes / no', () => {
   assert.equal(parseYesNo('nahi'), 'no');
   assert.equal(parseYesNo('नहीं, गलत है'), 'no');
   assert.equal(parseYesNo('kya?'), null);
+});
+
+test('maskNames hides known customer names before text leaves the device', () => {
+  const { text, map } = maskNames('Ramesh Kumar ne aur रमेश ko, Sunita bhi', C);
+  assert.equal(text, 'C1 ne aur C1 ko, C2 bhi');
+  assert.equal(map.C1.name, 'Ramesh Kumar');
+  assert.equal(map.C2.name, 'Sunita Devi');
+  assert.equal(maskNames('Rameshwar ko 50', C).text, 'Rameshwar ko 50'); // whole words only
 });

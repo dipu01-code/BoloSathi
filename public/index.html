@@ -15,9 +15,12 @@
       <img src="icon.svg" alt="" width="36" height="36">
       <div><strong>BoloSathi</strong><span>बोलो साथी</span></div>
     </div>
+    <div class="top-actions">
+    <button id="private" type="button" class="private" aria-pressed="false"></button>
     <div class="lang" role="group" aria-label="Language">
       <button type="button" data-lang="hi">हिंदी</button>
       <button type="button" data-lang="en">English</button>
+    </div>
     </div>
   </header>
 
@@ -58,6 +61,11 @@
       <ul id="customers" class="customers"></ul>
       <h3 id="recentTitle"></h3>
       <ul id="recent" class="recent"></ul>
+      <details class="privacy">
+        <summary id="privacyTitle"></summary>
+        <ul id="privacyList"></ul>
+        <button id="erase" type="button" class="erase"></button>
+      </details>
       <button id="reset" type="button" class="reset"></button>
     </section>
   </main>

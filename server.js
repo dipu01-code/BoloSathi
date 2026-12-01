@@ -36,10 +36,10 @@ const SYSTEM = `You turn a kirana (small grocery) shopkeeper's spoken command in
 Speech may be Hindi (Devanagari), English, Hinglish or another Indian language, and may contain speech-recognition errors.
 Intents: add_credit = customer took goods/money on credit (udhaar); add_payment = customer paid back (jama);
 query_balance = ask one customer's due; list_dues = ask about all customers; undo = remove the last entry; unknown = anything else.
-customer: the customer's name, matched to known_customers when it is clearly the same person, else as spoken; null if none.
+customer: customers already in the ledger appear as codes like C1, C2: return the code itself; otherwise the name as spoken; null if none.
 amount: rupees as a number (convert number words like "dhai sau" = 250); null if none. item: goods mentioned, in short Hinglish, else null.`;
 
-async function understand(text, customers) {
+async function understand(text) {
   const res = await claude.beta.messages.create({
     model: MODEL,
     max_tokens: 1024,
@@ -47,15 +47,26 @@ async function understand(text, customers) {
     fallbacks: 'default',
     output_config: { effort: 'low', format: { type: 'json_schema', schema: SCHEMA } },
     system: SYSTEM,
-    messages: [{ role: 'user', content: JSON.stringify({ utterance: text, known_customers: customers }) }],
+    messages: [{ role: 'user', content: JSON.stringify({ utterance: text }) }],
   });
   if (res.stop_reason === 'refusal') throw new Error('refused');
   const block = res.content.find((b) => b.type === 'text');
   return JSON.parse(block.text);
 }
 
+// Privacy headers on every response: the page may only talk to this server (no trackers, CDNs or
+// third-party calls can be added or injected), sends no referrer, and can't be framed by other sites.
+const SECURITY_HEADERS = {
+  'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; "
+    + "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+  'Referrer-Policy': 'no-referrer',
+  'X-Content-Type-Options': 'nosniff',
+  'Permissions-Policy': 'microphone=(self), camera=(), geolocation=(), payment=(), usb=()',
+  'Cross-Origin-Opener-Policy': 'same-origin',
+};
+
 function send(res, status, body, type = 'application/json') {
-  res.writeHead(status, { 'Content-Type': type, 'Cache-Control': 'no-store' });
+  res.writeHead(status, { ...SECURITY_HEADERS, 'Content-Type': type, 'Cache-Control': 'no-store' });
   res.end(type === 'application/json' ? JSON.stringify(body) : body);
 }
 
@@ -74,12 +85,12 @@ async function serveStatic(req, res) {
   if (!file.startsWith(PUBLIC_DIR)) return send(res, 403, { error: 'forbidden' });
   try {
     const body = await fs.readFile(file);
-    res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream' });
+    res.writeHead(200, { ...SECURITY_HEADERS, 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream' });
     res.end(body);
   } catch {
     // Unknown paths fall back to the app's main screen, never a blank 404 page.
     const body = await fs.readFile(path.join(PUBLIC_DIR, 'index.html'));
-    res.writeHead(200, { 'Content-Type': TYPES['.html'] });
+    res.writeHead(200, { ...SECURITY_HEADERS, 'Content-Type': TYPES['.html'] });
     res.end(body);
   }
 }
@@ -90,13 +101,12 @@ const server = http.createServer(async (req, res) => {
     if (req.url === '/api/config') return send(res, 200, { llm: Boolean(claude), model: claude ? MODEL : null });
     if (req.url === '/api/understand' && req.method === 'POST') {
       if (!claude) return send(res, 503, { error: 'key_not_set', message: 'ANTHROPIC_API_KEY is not set; using on-device rules.' });
-      const { text, customers } = await readJson(req);
+      const { text } = await readJson(req);
       if (typeof text !== 'string' || !text.trim() || text.length > 500) return send(res, 400, { error: 'bad_text' });
-      const names = Array.isArray(customers) ? customers.filter((c) => typeof c === 'string').slice(0, 200) : [];
       try {
-        return send(res, 200, await understand(text, names));
+        return send(res, 200, await understand(text));
       } catch (err) {
-        console.error('LLM error:', err.message);
+        console.error('LLM error:', err.status ?? err.name); // never log what the user said
         return send(res, 502, { error: 'llm_failed' });
       }
     }

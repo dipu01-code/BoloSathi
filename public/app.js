@@ -1,5 +1,5 @@
 // BoloSathi app: voice in -> understand -> confirm -> write to khata -> spoken + visual reply.
-import { parse, parseYesNo, resolveCustomer } from './parser.js';
+import { parse, parseYesNo, resolveCustomer, maskNames } from './parser.js';
 import { SEED_CUSTOMERS, seedEntries } from './seed.js';
 
 const $ = (id) => document.getElementById(id);
@@ -27,6 +27,15 @@ const STR = {
     bannerDemo: 'डेमो मोड: API key सेट नहीं है। आवाज़ ब्राउज़र से, समझ ऑन-डिवाइस नियमों से। सब कुछ चलता है।',
     bannerAi: 'AI मोड: Claude ({model}) से समझ, नियम बैकअप में।', bannerOffline: 'सर्वर से संपर्क नहीं: ऑन-डिवाइस मोड में चल रहा है।',
     via: { rules: 'समझ: नियम', ai: 'समझ: Claude AI' },
+    privOn: '🔒 निजी: चालू', privOff: '🔓 निजी: बंद',
+    bannerPrivate: '🔒 निजी मोड: आवाज़, समझ और खाता सिर्फ़ इसी फ़ोन पर। कुछ भी बाहर नहीं जाता।',
+    privNoVoice: 'निजी मोड में आवाज़ सिर्फ़ फ़ोन पर पहचानी जाती है, और यह ब्राउज़र इस भाषा के लिए ऐसा नहीं कर सकता। नीचे लिखिए, या निजी मोड बंद कीजिए।',
+    privDownloading: 'फ़ोन पर आवाज़ पहचान डाउनलोड हो रही है… थोड़ी देर में फिर माइक दबाइए।',
+    privacyTitle: '🔒 आपकी जानकारी', erase: 'मेरा सारा डेटा मिटाएँ', erased: 'सारा डेटा मिटा दिया। खाता अब खाली है।',
+    privacy: ['आपका खाता (ग्राहक, रकम) सिर्फ़ इसी फ़ोन के ब्राउज़र में रहता है। हमारे सर्वर पर कुछ सेव नहीं होता।',
+      'कोई विज्ञापन, ट्रैकिंग या बाहरी स्क्रिप्ट नहीं। पेज सिर्फ़ अपने सर्वर से बात कर सकता है।',
+      'निजी मोड बंद होने पर: Chrome आपकी आवाज़ को टेक्स्ट बनाने के लिए Google को भेज सकता है। निजी मोड में सिर्फ़ फ़ोन पर पहचान होती है।',
+      'AI मोड में सिर्फ़ न समझा गया वाक्य भेजा जाता है, और जाने-पहचाने ग्राहकों के नाम C1, C2 जैसे कोड से छिपा दिए जाते हैं।'],
     examples: ['रमेश को 200 रुपये उधार दिए', 'सुनीता ने 500 रुपये जमा किए', 'इकबाल का कितना बाकी है?', 'सबका हिसाब बताओ', 'पप्पू को डेढ़ सौ का दूध', 'गलती हो गई, आखिरी हटाओ'],
   },
   en: {
@@ -49,11 +58,23 @@ const STR = {
     bannerDemo: 'Demo mode: no API key set. Voice via the browser, understanding via on-device rules. Everything works.',
     bannerAi: 'AI mode: understanding by Claude ({model}), rules as backup.', bannerOffline: 'Server unreachable: running in on-device mode.',
     via: { rules: 'understood by rules', ai: 'understood by Claude AI' },
+    privOn: '🔒 Private: on', privOff: '🔓 Private: off',
+    bannerPrivate: '🔒 Private mode: voice, understanding and your khata stay on this phone. Nothing leaves it.',
+    privNoVoice: 'Private mode only uses on-device speech recognition, and this browser cannot do that for this language. Type below, or turn private mode off.',
+    privDownloading: 'Downloading on-device speech recognition… tap the mic again in a moment.',
+    privacyTitle: '🔒 Your data', erase: 'Erase all my data', erased: 'All data erased. Your khata is now empty.',
+    privacy: ['Your khata (customers, amounts) lives only in this phone\'s browser. Our server stores nothing.',
+      'No ads, no tracking, no third-party scripts. The page is only allowed to talk to its own server.',
+      'With private mode off, Chrome may send your voice to Google to turn it into text. In private mode, recognition happens on the device only.',
+      'In AI mode, only sentences the app could not understand are sent, and known customers\' names are replaced by codes like C1, C2.'],
     examples: ['Ramesh ko 200 rupaye udhaar diye', 'Sunita paid 500 rupees', 'How much does Iqbal owe?', 'Who owes me money?', 'Gurpreet ko dhai sau ka aata likh do', 'Undo the last entry'],
   },
 };
 
-let lang = (() => { try { return localStorage.getItem('bolosathi.lang'); } catch { return null; } })() || 'hi';
+const pref = (key) => { try { return localStorage.getItem(key); } catch { return null; } };
+let lang = pref('bolosathi.lang') || 'hi';
+// shortcut: private mode is opt-in so the voice demo works on every Chrome; flip the default to '1' once on-device Hindi ASR is common.
+let privateMode = pref('bolosathi.private') === '1';
 let llm = { enabled: false, model: null, offline: false };
 let db = loadDb();
 let pending = null; // { kind: 'entry', type, customer, amount, item } | { kind: 'undo', entry }
@@ -104,9 +125,12 @@ function speak(text, then) {
   synth.cancel();
   const u = new SpeechSynthesisUtterance(text);
   u.lang = LOCALE[lang];
-  const voice = synth.getVoices().find((v) => v.lang.replace('_', '-').toLowerCase() === LOCALE[lang].toLowerCase())
-    || synth.getVoices().find((v) => v.lang.toLowerCase().startsWith(lang));
+  // Prefer voices that run on the device; network voices send the reply text to the voice provider.
+  const voices = synth.getVoices().filter((v) => !privateMode || v.localService).sort((a, b) => b.localService - a.localService);
+  const voice = voices.find((v) => v.lang.replace('_', '-').toLowerCase() === LOCALE[lang].toLowerCase())
+    || voices.find((v) => v.lang.toLowerCase().startsWith(lang));
   if (voice) u.voice = voice;
+  else if (privateMode) { then?.(); return; } // no on-device voice: show text only
   u.rate = 0.95;
   let done = false;
   const finish = () => { if (done) return; done = true; $('mic').classList.remove('speaking'); then?.(); };
@@ -127,12 +151,27 @@ function reply(text, kind = '', then) {
 // ---------- speech in ----------
 const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
-function listen(mode = 'command') {
+// Private mode: use Chrome's on-device recognition (audio never leaves the phone) or don't listen at all.
+async function onDeviceSpeechReady() {
+  if (typeof Recognition?.available !== 'function' || !('processLocally' in Recognition.prototype)) return false;
+  const opts = { langs: [LOCALE[lang]], processLocally: true };
+  try {
+    const status = await Recognition.available(opts);
+    if (status === 'available') return true;
+    if (status === 'downloadable' || status === 'downloading') { reply(t('privDownloading')); await Recognition.install(opts); }
+  } catch { /* treat as unavailable */ }
+  return false;
+}
+
+async function listen(mode = 'command') {
   if (!Recognition) return reply(t('unsupported'), 'error');
   if (!window.isSecureContext) return reply(t('insecure'), 'error');
+  // Auto-listen after a question just stays quiet (the Yes/No buttons remain); a mic tap explains why.
+  if (privateMode && !(await onDeviceSpeechReady())) return mode === 'command' && reply(t('privNoVoice'), 'error');
   window.speechSynthesis?.cancel();
   stopListening();
   rec = new Recognition();
+  if (privateMode) rec.processLocally = true;
   rec.lang = LOCALE[lang];
   rec.interimResults = true;
   rec.maxAlternatives = 1;
@@ -176,15 +215,16 @@ function setTranscript(text, interim = false) {
 // ---------- understanding ----------
 async function understand(text) {
   const local = parse(text, db.customers);
-  if (local.intent !== 'unknown' || !llm.enabled) return { ...local, via: 'rules' };
+  if (local.intent !== 'unknown' || !llm.enabled || privateMode) return { ...local, via: 'rules' };
   try {
+    const masked = maskNames(text, db.customers); // the ledger and real names stay on the phone
     const res = await fetch('/api/understand', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text, customers: db.customers.map((c) => c.name) }),
+      body: JSON.stringify({ text: masked.text }),
     });
     if (!res.ok) return { ...local, via: 'rules' };
     const ai = await res.json();
-    const known = resolveCustomer(ai.customer, db.customers);
+    const known = masked.map[String(ai.customer).toUpperCase()] || resolveCustomer(ai.customer, db.customers);
     const customer = known ? { ...known, isNew: false } : ai.customer ? { name: ai.customer, isNew: true } : null;
     return { intent: ai.intent, customer, amount: ai.amount ? Math.round(ai.amount) : null, item: ai.item, via: 'ai' };
   } catch {
@@ -279,6 +319,11 @@ function render() {
   $('ledgerTitle').textContent = t('ledger');
   $('recentTitle').textContent = t('recent');
   $('reset').textContent = t('reset');
+  $('private').textContent = privateMode ? t('privOn') : t('privOff');
+  $('private').setAttribute('aria-pressed', String(privateMode));
+  $('privacyTitle').textContent = t('privacyTitle');
+  $('privacyList').replaceChildren(...STR[lang].privacy.map((line) => Object.assign(document.createElement('li'), { textContent: line })));
+  $('erase').textContent = t('erase');
   renderBanner();
 
   $('examples').replaceChildren(...STR[lang].examples.map((ex) => {
@@ -323,8 +368,8 @@ function render() {
 
 function renderBanner() {
   const el = $('banner');
-  el.className = 'banner' + (llm.enabled ? ' ai' : llm.offline ? ' offline' : '');
-  el.textContent = llm.enabled ? t('bannerAi', { model: llm.model }) : llm.offline ? t('bannerOffline') : t('bannerDemo');
+  el.className = 'banner' + (privateMode ? ' private' : llm.enabled ? ' ai' : llm.offline ? ' offline' : '');
+  el.textContent = privateMode ? t('bannerPrivate') : llm.enabled ? t('bannerAi', { model: llm.model }) : llm.offline ? t('bannerOffline') : t('bannerDemo');
 }
 
 // ---------- wire up ----------
@@ -342,6 +387,21 @@ $('typeForm').onsubmit = (e) => {
 document.querySelectorAll('.lang button').forEach((b) => {
   b.onclick = () => { lang = b.dataset.lang; try { localStorage.setItem('bolosathi.lang', lang); } catch { /* ignore */ } render(); };
 });
+$('private').onclick = () => {
+  privateMode = !privateMode;
+  try { localStorage.setItem('bolosathi.private', privateMode ? '1' : '0'); } catch { /* ignore */ }
+  stopListening(); window.speechSynthesis?.cancel();
+  render();
+};
+$('erase').onclick = () => {
+  try { Object.keys(localStorage).filter((k) => k.startsWith('bolosathi.')).forEach((k) => localStorage.removeItem(k)); } catch { /* ignore */ }
+  try { if (privateMode) localStorage.setItem('bolosathi.private', '1'); } catch { /* ignore */ } // keep the privacy choice
+  db = { customers: [], entries: [] };
+  saveDb(); // stays empty on reload instead of re-seeding the demo shop
+  pending = null; $('confirm').hidden = true; setTranscript(''); $('understood').textContent = '';
+  render();
+  reply(t('erased'), 'ok');
+};
 $('reset').onclick = () => {
   try { localStorage.removeItem(STORE_KEY); } catch { /* ignore */ }
   db = loadDb(); pending = null; $('confirm').hidden = true; render();

@@ -13,4 +13,8 @@ services:
       timeout: 3s
       retries: 3
       start_period: 5s
+    # The server stores no user data, so the container can run read-only with no extra privileges.
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
     restart: unless-stopped

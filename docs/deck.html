@@ -54,6 +54,14 @@ footer { position: absolute; bottom: .25in; right: .7in; font-size: 10pt; color:
 <li><b>Data:</b> an append-only ledger of entries on the device, seeded with a realistic shop. Balances are always computed from the entries, so they stay auditable.</li>
 <li><b>Ship:</b> one <code>docker compose up --build</code>, a <code>/health</code> endpoint, and works with no <code>.env</code>.</li>
 </ul><footer>BoloSathi · बोलो साथी</footer></section>
+<section class="slide"><h2>Privacy by design: the khata never leaves the phone</h2>
+<ul>
+<li><b>No server-side data:</b> customers, amounts and balances live only in the phone's browser. Our server has no database.</li>
+<li><b>Private mode (one tap):</b> speech recognition runs <b>on the device only</b> (Chrome on-device Web Speech). Replies use on-device voices, and no AI calls are made. Nothing leaves the phone.</li>
+<li><b>AI mode leaks nothing it doesn't need:</b> only sentences the rules missed are sent, with customer names replaced by codes (C1, C2). The customer list is never sent, and nothing the user says is logged.</li>
+<li><b>Locked-down page:</b> a strict Content-Security-Policy means the app <i>cannot</i> talk to any third party: no trackers, ads, CDNs or cookies.</li>
+<li><b>User control:</b> "Erase all my data" in one tap. The privacy panel explains in Hindi and English exactly what goes where.</li>
+</ul><footer>BoloSathi · बोलो साथी</footer></section>
 <section class="slide"><h2>5. What it depends on, and what if it gets costly or stops working</h2>
 <table>
 <tr><th>Dependency</th><th>Used for</th><th>Cost today</th><th>If it gets costly or goes down</th></tr>
