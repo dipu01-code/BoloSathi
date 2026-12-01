@@ -56,7 +56,7 @@ Every error shows a friendly message. You can always type a command or tap an ex
 | Data | Where it goes |
 |---|---|
 | Ledger (customers, amounts, items) | **Only** this browser's `localStorage`. The server has no database and stores nothing. |
-| Your voice | **Private mode on (🔒 button):** on-device recognition only (Chrome `processLocally`), so audio never leaves the phone. If the browser can't do that, the mic stays off and you type. **Private mode off (default, so voice works on every Chrome):** Chrome may send audio to Google to turn it into text. |
+| Your voice | **Private mode on (🔒 button):** on-device recognition only (Chrome `processLocally`), so audio never leaves the phone. If the browser can't do that, the mic stays off and you type. **Default:** private mode switches itself **on** wherever the browser already has on-device speech for the chosen language. Elsewhere it stays off so the mic still works, and then Chrome may send audio to Google to turn it into text. Tapping the toggle always overrides this. |
 | Spoken replies | On-device voices are always preferred. In private mode *only* on-device voices are used; if there are none, replies are shown as text. |
 | Claude AI (only if a key is set) | Never in private mode. Otherwise only sentences the rules couldn't understand are sent, with known customers' names replaced by codes (`C1`, `C2`…). The customer list is never sent. |
 | Server logs | Never contain what you said. |

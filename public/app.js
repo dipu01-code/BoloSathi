@@ -73,7 +73,7 @@ const STR = {
 
 const pref = (key) => { try { return localStorage.getItem(key); } catch { return null; } };
 let lang = pref('bolosathi.lang') || 'hi';
-// shortcut: private mode is opt-in so the voice demo works on every Chrome; flip the default to '1' once on-device Hindi ASR is common.
+// Starts off; autoPrivate() turns it on when on-device speech is ready and the user hasn't chosen.
 let privateMode = pref('bolosathi.private') === '1';
 let llm = { enabled: false, model: null, offline: false };
 let db = loadDb();
@@ -152,15 +152,27 @@ function reply(text, kind = '', then) {
 const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
 // Private mode: use Chrome's on-device recognition (audio never leaves the phone) or don't listen at all.
+async function onDeviceStatus() {
+  if (typeof Recognition?.available !== 'function' || !('processLocally' in Recognition.prototype)) return 'unavailable';
+  try { return await Recognition.available({ langs: [LOCALE[lang]], processLocally: true }); } catch { return 'unavailable'; }
+}
+
 async function onDeviceSpeechReady() {
-  if (typeof Recognition?.available !== 'function' || !('processLocally' in Recognition.prototype)) return false;
-  const opts = { langs: [LOCALE[lang]], processLocally: true };
-  try {
-    const status = await Recognition.available(opts);
-    if (status === 'available') return true;
-    if (status === 'downloadable' || status === 'downloading') { reply(t('privDownloading')); await Recognition.install(opts); }
-  } catch { /* treat as unavailable */ }
+  const status = await onDeviceStatus();
+  if (status === 'available') return true;
+  if (status === 'downloadable' || status === 'downloading') {
+    reply(t('privDownloading'));
+    try { await Recognition.install({ langs: [LOCALE[lang]], processLocally: true }); } catch { /* stays unavailable */ }
+  }
   return false;
+}
+
+// Smart default: until the user picks, be private wherever on-device speech already works for this
+// language, and keep normal (cloud) voice elsewhere so the mic never stops working.
+async function autoPrivate() {
+  if (pref('bolosathi.private') !== null) return;
+  const ready = (await onDeviceStatus()) === 'available';
+  if (ready !== privateMode) { privateMode = ready; render(); }
 }
 
 async function listen(mode = 'command') {
@@ -385,7 +397,7 @@ $('typeForm').onsubmit = (e) => {
   if (v) { $('typeInput').value = ''; handle(v); }
 };
 document.querySelectorAll('.lang button').forEach((b) => {
-  b.onclick = () => { lang = b.dataset.lang; try { localStorage.setItem('bolosathi.lang', lang); } catch { /* ignore */ } render(); };
+  b.onclick = () => { lang = b.dataset.lang; try { localStorage.setItem('bolosathi.lang', lang); } catch { /* ignore */ } render(); autoPrivate(); };
 });
 $('private').onclick = () => {
   privateMode = !privateMode;
@@ -408,6 +420,7 @@ $('reset').onclick = () => {
 };
 
 render();
+autoPrivate();
 if (!Recognition) reply(t('unsupported'), 'error');
 fetch('/api/config')
   .then((r) => r.json())
